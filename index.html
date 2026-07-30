@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Reducción de Jornada</title>
+    <style>
+        * { box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { 
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/a/a9/Logo_CGT_Espa%C3%B1a.svg');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            background-size: contain;
+            background-color: #f4f6f8;
+            margin: 0; 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center; 
+            min-height: 100vh;
+        }
+        .card { 
+            background: rgba(255, 255, 255, 0.95); 
+            padding: 25px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); 
+            max-width: 500px; 
+            width: 100%; 
+            backdrop-filter: blur(2px);
+        }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 20px; }
+        .group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #34495e; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+        button { width: 100%; padding: 12px; background-color: #27ae60; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #219150; }
+        .resultado { margin-top: 20px; padding: 15px; background: #eef9f1; border-left: 5px solid #27ae60; border-radius: 5px; display: none; }
+        .resultado h3 { margin-top: 0; color: #27ae60; }
+        .resultado p { margin: 8px 0; color: #2c3e50; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Simulador de Reducción de Jornada</h2>
+    
+    <div class="group">
+        <label for="salarioBase">Salario Bruto Mensual (Base + Complementos €):</label>
+        <input type="number" id="salarioBase" placeholder="Ej: 1600" value="1600">
+    </div>
+
+    <div class="group">
+        <label for="jornadaActual">Horas semanales actuales (Jornada Completa):</label>
+        <input type="number" id="jornadaActual" placeholder="Ej: 40" value="40">
+    </div>
+
+    <div class="group">
+        <label for="porcentajeReduccion">Porcentaje de reducción deseado:</label>
+        <select id="porcentajeReduccion">
+            <option value="12.5">12.5% (Reducción de 1/8 - Mínimo legal)</option>
+            <option value="25">25.0% (Reducción de 1/4)</option>
+            <option value="33.33">33.3% (Reducción de 1/3)</option>
+            <option value="50">50.0% (Reducción de 1/2 - Máximo legal)</option>
+        </select>
+    </div>
+
+    <div class="group">
+        <label for="tipoTurno">Tipo de Turno / Concreción Horaria:</label>
+        <select id="tipoTurno">
+            <option value="continuo">Turno Continuo (Mañana / Tarde / Noche)</option>
+            <option value="partido">Turno Partido con Pausa</option>
+            <option value="rotativo">Turno Rotativo</option>
+        </select>
+    </div>
+
+    <button onclick="calcularReduccion()">Calcular Jornada y Salario</button>
+
+    <div class="resultado" id="boxResultado">
+        <h3>Resumen del Cálculo</h3>
+        <p><strong>Horas semanales resultantes:</strong> <span id="resHorasSemana"></span>h / semana</p>
+        <p><strong>Horas mensuales aproximadas:</strong> <span id="resHorasMes"></span>h / mes</p>
+        <p><strong>Salario estimado tras reducción:</strong> <span id="resSalario"></span> €/mes bruto</p>
+        <p><strong>Reducción salarial aplicada:</strong> -<span id="resPerdida"></span> €/mes</p>
+        <hr style="border: 0; border-top: 1px solid #ccc; margin: 10px 0;">
+        <p id="resDescanso"></p>
+    </div>
+</div>
+
+<script>
+function calcularReduccion() {
+    const salarioBase = parseFloat(document.getElementById('salarioBase').value) || 0;
+    const jornadaActual = parseFloat(document.getElementById('jornadaActual').value) || 40;
+    const porcentajeRed = parseFloat(document.getElementById('porcentajeReduccion').value);
+    const tipoTurno = document.getElementById('tipoTurno').value;
+
+    // Cálculos
+    const factorQuedante = (100 - porcentajeRed) / 100;
+    const horasSemanalesNuevas = jornadaActual * factorQuedante;
+    const horasMensualesNuevas = (horasSemanalesNuevas * 4.333).toFixed(1);
+    const nuevoSalario = (salarioBase * factorQuedante).toFixed(2);
+    const perdidaSalarial = (salarioBase - nuevoSalario).toFixed(2);
+
+    // Texto legal según turno
+    let descansoText = "";
+    if (horasSemanalesNuevas >= 30) {
+        descansoText = "<strong>Descanso legal:</strong> Al superar las 6 horas diarias continuadas, mantienes el derecho a los 15 minutos de descanso (pausa bocadillo) previstos en el Art. 34.4 del Estatuto de los Trabajadores.";
+    } else {
+        descansoText = "<strong>Descanso legal:</strong> Al realizar jornadas diarias inferiores a 6 horas continuadas, la pausa obligatoria de 15 min no es exigible por ley salvo pacto en convenio colectivo.";
+    }
+
+    if (tipoTurno === "rotativo") {
+        descansoText += " <br><em>Nota: En concreción horaria por guarda legal tienes derecho a fijar un horario concreto dentro de tu turno ordinario.</em>";
+    }
+
+    // Mostrar resultados
+    document.getElementById('resHorasSemana').innerText = horasSemanalesNuevas.toFixed(1);
+    document.getElementById('resHorasMes').innerText = horasMensualesNuevas;
+    document.getElementById('resSalario').innerText = nuevoSalario;
+    document.getElementById('resPerdida').innerText = perdidaSalarial;
+    document.getElementById('resDescanso').innerHTML = descansoText;
+
+    document.getElementById('boxResultado').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
